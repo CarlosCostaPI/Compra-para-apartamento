@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<style>
+    body {
+  font-family: Arial, sans-serif;
+  background: #696666;
+  text-align: center;
+}
+
+h1 { margin: 20px; }
+
+form {
+  margin: 20px auto;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 15px;
+}
+
+.item {
+  background: white;
+  border-radius: 10px;
+  padding: 10px;
+  width: 200px;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+  text-align: center;
+}
+
+.item img {
+  width: 100%;
+  border-radius: 8px;
+}
+
+.comprado {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+</style>
+<body>
+    <h1>Itens de Compra</h1>
+
+  <form id="form">
+    <input type="text" id="nome" placeholder="Nome do item" required>
+    <input type="text" id="link" placeholder="Link" required>
+    <input type="file" id="imagem" accept="image/*" required>
+    <button type="submit">Adicionar</button>
+  </form>
+
+  <div id="lista" class="grid"></div>
+
+  <script src="script.js"></script>
+
+
+  <script>
+    // Carregar itens salvos
+let itens = JSON.parse(localStorage.getItem("itens")) || [];
+const lista = document.getElementById("lista");
+const form = document.getElementById("form");
+
+// Salvar itens no LocalStorage
+function salvarItens() {
+  localStorage.setItem("itens", JSON.stringify(itens));
+}
+
+// Renderizar a lista
+function renderizar() {
+  lista.innerHTML = "";
+  itens.forEach((item, i) => {
+    let div = document.createElement("div");
+    div.className = "item " + (item.comprado ? "comprado" : "");
+
+    div.innerHTML = `
+      <a href="${item.link}" target="_blank">
+        <img src="${item.imagem}" alt="${item.nome}">
+      </a>
+      <p>${item.nome}</p>
+      <label>
+        <input type="checkbox" ${item.comprado ? "checked" : ""} 
+               onchange="toggleComprado(${i})">
+        Comprado
+      </label>
+      <br>
+      <button onclick="editarItem(${i})">Editar</button>
+      <button onclick="removerItem(${i})">Excluir</button>
+    `;
+
+    lista.appendChild(div);
+  });
+}
+
+// Adicionar item
+form.addEventListener("submit", e => {
+  e.preventDefault();
+  const nome = document.getElementById("nome").value;
+  const link = document.getElementById("link").value;
+  const imagemInput = document.getElementById("imagem");
+
+  if (imagemInput.files.length > 0) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      itens.push({ nome, link, imagem: e.target.result, comprado: false });
+      salvarItens();
+      renderizar();
+    };
+    reader.readAsDataURL(imagemInput.files[0]);
+  }
+
+  form.reset();
+});
+
+// Marcar/desmarcar como comprado
+function toggleComprado(i) {
+  itens[i].comprado = !itens[i].comprado;
+  salvarItens();
+  renderizar();
+}
+
+// Excluir item
+function removerItem(i) {
+  if(confirm("Deseja realmente excluir este item?")) {
+    itens.splice(i, 1);
+    salvarItens();
+    renderizar();
+  }
+}
+
+// Editar item (nome, link e imagem)
+function editarItem(i) {
+  const novoNome = prompt("Novo nome:", itens[i].nome);
+  if (novoNome === null || novoNome.trim() === "") return;
+
+  const novoLink = prompt("Novo link:", itens[i].link);
+  if (novoLink === null || novoLink.trim() === "") return;
+
+  // Criar input de arquivo para nova imagem
+  const inputImg = document.createElement("input");
+  inputImg.type = "file";
+  inputImg.accept = "image/*";
+
+  inputImg.onchange = () => {
+    const file = inputImg.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        itens[i].imagem = e.target.result; // substitui a imagem
+        itens[i].nome = novoNome.trim();
+        itens[i].link = novoLink.trim();
+        salvarItens();
+        renderizar();
+      };
+      reader.readAsDataURL(file);
+    } else {
+      // mantém a imagem atual se não escolher nova
+      itens[i].nome = novoNome.trim();
+      itens[i].link = novoLink.trim();
+      salvarItens();
+      renderizar();
+    }
+  };
+
+  // Abre seletor de arquivos automaticamente
+  inputImg.click();
+}
+
+// Inicializa a lista
+renderizar();
+
+  </script>
+</body>
+</html>
